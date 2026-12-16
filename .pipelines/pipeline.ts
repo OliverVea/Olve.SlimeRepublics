@@ -36,6 +36,8 @@ const RELEASE = "olve-slimerepublics";
 
 const deployTo = (namespace: string) => ({
   host: "oliver@bulwark-m2",
+  // beta.32 connected with StrictHostKeyChecking=no; false keeps that until the host key is pinned.
+  hostKey: false as const,
   sshKey: SSH_PRIVATE_KEY,
   release: RELEASE,
   namespace,
@@ -48,12 +50,14 @@ const deployTo = (namespace: string) => ({
 const deployBeta = steps.helmDeployOverSsh({
   name: "deploy-beta",
   description: "Imports both images on the node and deploys them to apps-beta with Helm.",
+  env: "beta",
   ...deployTo("apps-beta"),
 });
 
 const deployProd = steps.helmDeployOverSsh({
   name: "deploy-prod",
   description: "Imports both images on the node and deploys them to apps with Helm.",
+  env: "prod",
   ...deployTo("apps"),
 });
 
@@ -63,10 +67,10 @@ export default pipeline({
   input: M.DeployRequest,
 })
   .onPush(e => ({ repo: e.repository.full_name, sha: e.after, deployTo: "prod" }))
-  .stage([source, from => ({ repo: from.input.repo, sha: from.input.sha })])
-  .stage(buildServer, buildWeb, test)
-  .stage([deployBeta, from => ({ source: from.source, server: from["build-server"], web: from["build-web"] })])
-  .stage(betaTest)
+  .stage({ systemName: "source", displayName: "Source" }, [source, from => ({ repo: from.input.repo, sha: from.input.sha })])
+  .stage({ systemName: "build", displayName: "Build" }, buildServer, buildWeb, test)
+  .stage({ systemName: "beta", displayName: "Beta" }, [deployBeta, from => ({ source: from.source, server: from["build-server"], web: from["build-web"] })])
+  .stage({ systemName: "beta-test", displayName: "Beta tests" }, betaTest)
   .when({ deployTo: "prod" }, p => p
-    .stage([deployProd, from => ({ source: from.source, server: from["build-server"], web: from["build-web"] })])
-    .stage([prodTest, from => ({ release: from["deploy-prod"] })]));
+    .stage({ systemName: "prod", displayName: "Production" }, [deployProd, from => ({ source: from.source, server: from["build-server"], web: from["build-web"] })])
+    .stage({ systemName: "prod-test", displayName: "Production tests" }, [prodTest, from => ({ release: from["deploy-prod"] })]));
