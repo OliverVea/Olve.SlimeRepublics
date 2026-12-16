@@ -1,7 +1,7 @@
 // Every push goes beta, then prod.
 import { pipeline, steps } from "@olivervea/pipelines";
 import * as M from "./models";
-import { SSH_PRIVATE_KEY } from "./shared";
+import { BULWARK_M2_HOST_KEY, SSH_PRIVATE_KEY } from "./shared";
 import { buildServer, buildWeb, source } from "./steps/build";
 import { betaTest } from "./steps/beta-test";
 import { prodTest } from "./steps/prod-test";
@@ -13,8 +13,7 @@ const RELEASE = "olve-slimerepublics";
 
 const deployTo = (namespace: string) => ({
   host: "oliver@bulwark-m2",
-  // beta.32 connected with StrictHostKeyChecking=no; false keeps that until the host key is pinned.
-  hostKey: false as const,
+  hostKey: BULWARK_M2_HOST_KEY,
   sshKey: SSH_PRIVATE_KEY,
   release: RELEASE,
   namespace,
