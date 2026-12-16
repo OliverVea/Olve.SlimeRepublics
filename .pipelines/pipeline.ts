@@ -1,36 +1,13 @@
 // Every push goes beta, then prod.
 import { pipeline, steps } from "@olivervea/pipelines";
 import * as M from "./models";
-import { GITHUB_TOKEN, REGISTRY_MAP, SSH_PRIVATE_KEY } from "./shared";
+import { SSH_PRIVATE_KEY } from "./shared";
+import { buildServer, buildWeb, source } from "./steps/build";
 import { betaTest } from "./steps/beta-test";
 import { prodTest } from "./steps/prod-test";
 import { test } from "./steps/test";
 
-const source = steps.gitHubSource({
-  name: "source",
-  description: "Fetches the pushed commit from GitHub.",
-  token: GITHUB_TOKEN,
-});
-
-const buildServer = steps.imageBuild({
-  name: "build-server",
-  description: "Builds the game server image with kaniko; the Catch2 suite runs inside the build.",
-  repository: "olve-slimerepublics",
-  cacheRepo: "registry.ovea.pro/olve-slimerepublics/cache",
-  stallTimeoutSeconds: 600,
-  registryMap: REGISTRY_MAP,
-  timeoutSeconds: 3600,
-});
-
-const buildWeb = steps.imageBuild({
-  name: "build-web",
-  description: "Builds the web image (the client behind nginx, which proxies /ws to the server) with kaniko.",
-  repository: "olve-slimerepublics-web",
-  context: "src/frontend",
-  cacheRepo: "registry.ovea.pro/olve-slimerepublics-web/cache",
-  registryMap: REGISTRY_MAP,
-  timeoutSeconds: 1200,
-});
+export { ci } from "./ci";
 
 const RELEASE = "olve-slimerepublics";
 

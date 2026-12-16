@@ -1,0 +1,84 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "automerge": true,
+  "platformAutomerge": false,
+  "automergeType": "pr",
+  "automergeStrategy": "squash",
+  "enabledManagers": [
+    "npm",
+    "bun",
+    "dockerfile",
+    "helmv3",
+    "helm-values",
+    "custom.regex"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Image strings in the pipeline TypeScript. Only tags that start with a version number, so 'node:fs' or 'host:8080' don't match.",
+      "managerFilePatterns": [
+        "/(^|/)\\.pipelines/.+\\.ts$/"
+      ],
+      "matchStrings": [
+        "['\"](?<depName>(?:[a-z0-9][a-z0-9.-]*(?::[0-9]+)?/)?[a-z0-9][a-z0-9._-]*(?:/[a-z0-9][a-z0-9._-]*)*):(?<currentValue>v?[0-9]+\\.[A-Za-z0-9._-]*)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?['\"]"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "flatc for the TypeScript codegen must match the flatbuffers npm package (src/schema/README.md), so it follows the npm version rather than flatbuffers' GitHub releases.",
+      "managerFilePatterns": [
+        "/^tools/install-cpp-deps\\.sh$/"
+      ],
+      "matchStrings": [
+        "FLATC_VERSION=(?<currentValue>[0-9][0-9.]*)"
+      ],
+      "depNameTemplate": "flatbuffers",
+      "datasourceTemplate": "npm",
+      "versioningTemplate": "npm"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "One PR for all minor and patch bumps; majors get their own.",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest"
+      ],
+      "groupName": "all non-major dependencies",
+      "groupSlug": "all-minor-patch"
+    },
+    {
+      "description": "flatbuffers (npm) and flatc (tools/install-cpp-deps.sh) get their own PR, merged by hand: the C++ flatbuffers comes from the vcpkg baseline, which Renovate can't move, and a mismatch on the client side is silent (src/schema/README.md), so the PR checks can't catch it. Regenerate the client with src/schema/generate.sh when merging.",
+      "matchPackageNames": [
+        "flatbuffers"
+      ],
+      "groupName": "flatbuffers",
+      "groupSlug": "flatbuffers",
+      "automerge": false
+    },
+    {
+      "description": "Our own images tagged latest, untagged or by a hash have no version to update.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "registry.ovea.pro/**",
+        "ghcr.io/olivervea/**",
+        "*.ovea.pro/**",
+        "olve-slimerepublics",
+        "docker.io/library/olve-slimerepublics-web"
+      ],
+      "matchCurrentValue": "/^(latest|src-[0-9a-f]+|[0-9a-f]{7,64})?$/",
+      "enabled": false
+    }
+  ]
+}
