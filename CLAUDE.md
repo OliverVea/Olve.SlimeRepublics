@@ -62,3 +62,7 @@ shows a run.
   Traefik, so the tests go through the hostnames.
 
 The hostnames are routed in the Olve.Homelab edge chart, not here.
+
+Pull requests get `olve/ci` from `.pipelines/ci.ts`: the deploy's build stage (build-server with ctest inside,
+build-web, test), publishing nothing. Renovate (`renovate.json`) merges its own PRs once that is green, except
+flatbuffers + flatc, which wait for a hand merge (the vcpkg baseline that fixes the C++ side moves by hand).
