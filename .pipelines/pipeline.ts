@@ -26,14 +26,12 @@ const deployTo = (namespace: string) => ({
 const deployBeta = steps.helmDeployOverSsh({
   name: "deploy-beta",
   description: "Imports both images on the node and deploys them to apps-beta with Helm.",
-  env: "beta",
   ...deployTo("apps-beta"),
 });
 
 const deployProd = steps.helmDeployOverSsh({
   name: "deploy-prod",
   description: "Imports both images on the node and deploys them to apps with Helm.",
-  env: "prod",
   ...deployTo("apps"),
 });
 
